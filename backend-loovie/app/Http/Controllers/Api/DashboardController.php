@@ -9,11 +9,6 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth:sanctum');
-    }
-
     public function summary(Request $request)
     {
         $user = auth()->user();
@@ -41,14 +36,14 @@ class DashboardController extends Controller
             ->whereDate('transaction_date', '<', date('Y-m-d', strtotime($thisWeekStart . ' +7 days')))
             ->select(DB::raw("type, SUM(amount) as total"))
             ->groupBy('type')
-            ->pluck('total','type');
+            ->pluck('total', 'type');
 
         $lastWeek = $user->transactions()
             ->whereDate('transaction_date', '>=', $lastWeekStart)
             ->whereDate('transaction_date', '<', date('Y-m-d', strtotime($lastWeekStart . ' +7 days')))
             ->select(DB::raw("type, SUM(amount) as total"))
             ->groupBy('type')
-            ->pluck('total','type');
+            ->pluck('total', 'type');
 
         return response()->json([
             'this_week' => $thisWeek,
@@ -61,7 +56,7 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         $breakdown = $user->transactions()
-            ->join('categories','categories.id','transactions.category_id')
+            ->join('categories', 'categories.id', 'transactions.category_id')
             ->select('categories.name', DB::raw('SUM(transactions.amount) as total'))
             ->groupBy('categories.name')
             ->orderByDesc('total')
@@ -85,14 +80,4 @@ class DashboardController extends Controller
         return response()->json($trend);
     }
 }
-<?php
 
-namespace App\Http\Controllers\Api;
-
-use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-
-class DashboardController extends Controller
-{
-    //
-}

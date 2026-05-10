@@ -8,11 +8,6 @@ use Illuminate\Http\Request;
 
 class WorkLogController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth:sanctum');
-    }
-
     public function index(Request $request)
     {
         $query = auth()->user()->workLogs();
@@ -25,9 +20,9 @@ class WorkLogController extends Controller
             $query->whereDate('start_time', '<=', $request->to_date);
         }
 
-        return response()->json(
-            $query->orderBy('start_time', 'desc')->get()
-        );
+        return response()->json([
+            'data' => $query->orderBy('start_time', 'desc')->get()
+        ]);
     }
 
     public function store(Request $request)
@@ -41,14 +36,14 @@ class WorkLogController extends Controller
 
         $workLog = auth()->user()->workLogs()->create($validated);
 
-        return response()->json($workLog, 201);
+        return response()->json(['data' => $workLog], 201);
     }
 
     public function show(WorkLog $log)
     {
         if ($log->user_id !== auth()->id())
             abort(403);
-        return response()->json($log);
+        return response()->json(['data' => $log]);
     }
 
     public function update(Request $request, WorkLog $log)
@@ -65,7 +60,7 @@ class WorkLogController extends Controller
 
         $log->update($validated);
 
-        return response()->json($log);
+        return response()->json(['data' => $log]);
     }
 
     public function destroy(WorkLog $log)
@@ -95,9 +90,11 @@ class WorkLogController extends Controller
         }
 
         return response()->json([
-            'total_minutes' => $totalMinutes,
-            'total_hours' => round($totalMinutes / 60, 2),
-            'logs' => $logs,
+            'data' => [
+                'total_minutes' => $totalMinutes,
+                'total_hours' => round($totalMinutes / 60, 2),
+                'logs' => $logs,
+            ]
         ]);
     }
 }

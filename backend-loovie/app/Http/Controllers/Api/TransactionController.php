@@ -8,11 +8,6 @@ use Illuminate\Http\Request;
 
 class TransactionController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth:sanctum');
-    }
-
     public function index(Request $request)
     {
         $query = auth()->user()->transactions();
@@ -33,9 +28,9 @@ class TransactionController extends Controller
             $query->whereDate('transaction_date', '<=', $request->end_date);
         }
 
-        return response()->json(
-            $query->with('category')->orderBy('transaction_date', 'desc')->get()
-        );
+        return response()->json([
+            'data' => $query->with('category')->orderBy('transaction_date', 'desc')->get()
+        ]);
     }
 
     public function store(Request $request)
@@ -50,7 +45,7 @@ class TransactionController extends Controller
 
         $transaction = auth()->user()->transactions()->create($validated);
 
-        return response()->json($transaction->load('category'), 201);
+        return response()->json(['data' => $transaction->load('category')], 201);
     }
 
     public function show(Transaction $transaction)
@@ -59,7 +54,7 @@ class TransactionController extends Controller
             abort(403);
         }
 
-        return response()->json($transaction->load('category'));
+        return response()->json(['data' => $transaction->load('category')]);
     }
 
     public function update(Request $request, Transaction $transaction)
@@ -78,7 +73,7 @@ class TransactionController extends Controller
 
         $transaction->update($validated);
 
-        return response()->json($transaction->load('category'));
+        return response()->json(['data' => $transaction->load('category')]);
     }
 
     public function destroy(Transaction $transaction)

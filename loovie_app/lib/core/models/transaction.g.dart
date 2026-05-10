@@ -7,27 +7,26 @@ part of 'transaction.dart';
 // **************************************************************************
 
 Transaction _$TransactionFromJson(Map<String, dynamic> json) => Transaction(
-      id: (json['id'] as num).toInt(),
-      userId: (json['userId'] as num).toInt(),
-      categoryId: (json['categoryId'] as num).toInt(),
-      type: json['type'] as String,
-      amount: (json['amount'] as num).toDouble(),
-      description: json['description'] as String,
-      transactionDate: DateTime.parse(json['transactionDate'] as String),
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
+      id: _parseInt(json['id']),
+      userId: _parseInt(json['user_id']),
+      categoryId: _parseInt(json['category_id']),
+      type: _parseString(json['type']),
+      amount: _parseDouble(json['amount']),
+      description: _parseString(json['description']),
+      transactionDate: _parseDate(json['transaction_date']),
+      createdAt: _parseDate(json['created_at']),
+      updatedAt: _parseDate(json['updated_at']),
     );
 
 Map<String, dynamic> _$TransactionToJson(Transaction instance) =>
     <String, dynamic>{
       'id': instance.id,
-      'userId': instance.userId,
-      'categoryId': instance.categoryId,
+      'user_id': instance.userId,
+      'category_id': instance.categoryId,
       'type': instance.type,
       'amount': instance.amount,
       'description': instance.description,
-      'transactionDate': instance.transactionDate.toIso8601String(),
-      'createdAt': instance.createdAt.toIso8601String(),
-      'updatedAt': instance.updatedAt.toIso8601String(),
+      'transaction_date': instance.transactionDate.toIso8601String(),
+      'created_at': instance.createdAt.toIso8601String(),
+      'updated_at': instance.updatedAt.toIso8601String(),
     };
-

@@ -49,4 +49,3 @@ Map<String, dynamic> _$DailyNoteItemToJson(DailyNoteItem instance) =>
       'price': instance.price,
       'quantity': instance.quantity,
     };
-

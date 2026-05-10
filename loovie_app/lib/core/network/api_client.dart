@@ -2,8 +2,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiClient {
-  static const String _baseUrl =
-      'http://127.0.0.1:8000/api'; // Update ke domain produksi
+  // Ganti sesuai situasi:
+  // Emulator Android  → 'http://10.0.2.2:8000/api'
+  // HP fisik          → 'http://192.168.x.x:8000/api' (IP komputer kamu di WiFi)
+  // Web/browser       → 'http://127.0.0.1:8000/api'
+  static const String _baseUrl = 'http://127.0.0.1:8000/api';
   static const String _tokenKey = 'sanctum_token';
 
   late Dio _dio;
@@ -15,14 +18,22 @@ class ApiClient {
         baseUrl: _baseUrl,
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
-        contentType: 'application/json',
         headers: {
           'Accept': 'application/json',
+          'Content-Type': 'application/json',
         },
       ),
     );
 
-    // Tambah interceptor untuk token Sanctum
+    // ← TAMBAH INI
+    _dio.interceptors.add(LogInterceptor(
+      requestBody: true,
+      responseBody: true,
+      requestHeader: true,
+      responseHeader: false,
+      error: true,
+    ));
+
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
@@ -30,11 +41,14 @@ class ApiClient {
           if (token != null) {
             options.headers['Authorization'] = 'Bearer $token';
           }
+          // Pastikan selalu JSON
+          options.headers['Content-Type'] = 'application/json';
+          options.headers['Accept'] = 'application/json';
           return handler.next(options);
         },
         onError: (error, handler) {
           if (error.response?.statusCode == 401) {
-            // Token expired, handle refresh atau redirect ke login
+            clearToken();
           }
           return handler.next(error);
         },
@@ -44,22 +58,18 @@ class ApiClient {
 
   Dio get dio => _dio;
 
-  /// Simpan token Sanctum
   Future<void> saveToken(String token) async {
     await _secureStorage.write(key: _tokenKey, value: token);
   }
 
-  /// Ambil token dari storage
   Future<String?> _getToken() async {
     return await _secureStorage.read(key: _tokenKey);
   }
 
-  /// Hapus token (logout)
   Future<void> clearToken() async {
     await _secureStorage.delete(key: _tokenKey);
   }
 
-  /// Login request
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,
@@ -71,10 +81,9 @@ class ApiClient {
         'password': password,
       },
     );
-    return response.data;
+    return response.data as Map<String, dynamic>;
   }
 
-  /// Register request
   Future<Map<String, dynamic>> register({
     required String name,
     required String email,
@@ -90,18 +99,19 @@ class ApiClient {
         'password_confirmation': passwordConfirmation,
       },
     );
-    return response.data;
+    return response.data as Map<String, dynamic>;
   }
 
-  /// Logout request
   Future<void> logout() async {
-    await _dio.post('/auth/logout');
-    await clearToken();
+    try {
+      await _dio.post('/auth/logout');
+    } finally {
+      await clearToken();
+    }
   }
 
-  /// Get current user
   Future<Map<String, dynamic>> getCurrentUser() async {
     final response = await _dio.get('/auth/me');
-    return response.data;
+    return response.data as Map<String, dynamic>;
   }
 }

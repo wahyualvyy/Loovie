@@ -21,4 +21,3 @@ Map<String, dynamic> _$CategoryToJson(Category instance) => <String, dynamic>{
       'color': instance.color,
       'userId': instance.userId,
     };
-

@@ -28,4 +28,3 @@ Map<String, dynamic> _$UserLocationToJson(UserLocation instance) =>
       'recordedAt': instance.recordedAt.toIso8601String(),
       'updatedAt': instance.updatedAt.toIso8601String(),
     };
-

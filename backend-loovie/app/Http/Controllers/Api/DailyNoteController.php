@@ -9,11 +9,6 @@ use Illuminate\Http\Request;
 
 class DailyNoteController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth:sanctum');
-    }
-
     public function index(Request $request)
     {
         $query = auth()->user()->dailyNotes();

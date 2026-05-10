@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loovie_app/core/models/user.dart';
 import 'package:loovie_app/core/network/api_client.dart';
@@ -61,11 +62,12 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
         isLoading: false,
         isAuthenticated: true,
       );
+    } on DioException catch (e) {
+      final message =
+          e.response?.data?['message'] ?? 'Email atau password salah';
+      state = state.copyWith(isLoading: false, error: message);
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
 
@@ -88,11 +90,12 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
         isLoading: false,
         isAuthenticated: true,
       );
+    } on DioException catch (e) {
+      final message =
+          e.response?.data?['message'] ?? 'Terjadi kesalahan, coba lagi';
+      state = state.copyWith(isLoading: false, error: message);
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
 
@@ -120,4 +123,3 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     }
   }
 }
-

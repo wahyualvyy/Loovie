@@ -8,11 +8,13 @@ return [
     // Allow all origins in development to simplify frontend integration
     'allowed_origins' => ['*'],
 
+    'allowed_origins_patterns' => [],
+
     'allowed_headers' => ['*'],
 
     'exposed_headers' => [],
 
     'max_age' => 0,
 
-    'supports_credentials' => true,
+    'supports_credentials' => false,
 ];

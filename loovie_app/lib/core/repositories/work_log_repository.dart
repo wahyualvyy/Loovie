@@ -31,8 +31,7 @@ class WorkLogRepository {
     required String description,
     required DateTime startTime,
     DateTime? endTime,
-    String? projectTag,
-    DateTime? logDate,
+    String? project,
   }) async {
     final response = await _apiClient.dio.post(
       '/work-logs',
@@ -40,8 +39,7 @@ class WorkLogRepository {
         'description': description,
         'start_time': startTime.toIso8601String(),
         if (endTime != null) 'end_time': endTime.toIso8601String(),
-        if (projectTag != null) 'project_tag': projectTag,
-        'log_date': (logDate ?? DateTime.now()).toIso8601String(),
+        if (project != null) 'project': project,
       },
     );
     return WorkLog.fromJson(response.data['data'] ?? response.data);
@@ -53,7 +51,7 @@ class WorkLogRepository {
     required String description,
     required DateTime startTime,
     DateTime? endTime,
-    String? projectTag,
+    String? project,
   }) async {
     final response = await _apiClient.dio.put(
       '/work-logs/$id',
@@ -61,7 +59,7 @@ class WorkLogRepository {
         'description': description,
         'start_time': startTime.toIso8601String(),
         if (endTime != null) 'end_time': endTime.toIso8601String(),
-        if (projectTag != null) 'project_tag': projectTag,
+        if (project != null) 'project': project,
       },
     );
     return WorkLog.fromJson(response.data['data'] ?? response.data);
@@ -84,4 +82,3 @@ class WorkLogRepository {
     return response.data['data'] ?? {};
   }
 }
-

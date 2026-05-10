@@ -7,10 +7,11 @@ class WorkLog {
   final int id;
   final int userId;
   final String description;
-  final String? projectTag;
+  final String? project;
+  @JsonKey(name: 'start_time')
   final DateTime startTime;
+  @JsonKey(name: 'end_time')
   final DateTime? endTime;
-  final DateTime logDate;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -18,10 +19,9 @@ class WorkLog {
     required this.id,
     required this.userId,
     required this.description,
-    this.projectTag,
+    this.project,
     required this.startTime,
     this.endTime,
-    required this.logDate,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -35,4 +35,3 @@ class WorkLog {
       _$WorkLogFromJson(json);
   Map<String, dynamic> toJson() => _$WorkLogToJson(this);
 }
-

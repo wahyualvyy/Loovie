@@ -68,14 +68,14 @@ class WorkLogNotifier extends StateNotifier<WorkLogState> {
 
   Future<void> startWorkLog({
     required String description,
-    String? projectTag,
+    String? project,
   }) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final log = await _repo.createWorkLog(
         description: description,
         startTime: DateTime.now(),
-        projectTag: projectTag,
+        project: project,
       );
       state = state.copyWith(isLoading: false, activeLog: log);
     } catch (e) {
@@ -93,7 +93,7 @@ class WorkLogNotifier extends StateNotifier<WorkLogState> {
           description: activeLog.description,
           startTime: activeLog.startTime,
           endTime: DateTime.now(),
-          projectTag: activeLog.projectTag,
+          project: activeLog.project,
         );
       }
       state = state.copyWith(isLoading: false, activeLog: null);
@@ -106,7 +106,7 @@ class WorkLogNotifier extends StateNotifier<WorkLogState> {
     required String description,
     required DateTime startTime,
     required DateTime endTime,
-    String? projectTag,
+    String? project,
   }) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
@@ -114,7 +114,7 @@ class WorkLogNotifier extends StateNotifier<WorkLogState> {
         description: description,
         startTime: startTime,
         endTime: endTime,
-        projectTag: projectTag,
+        project: project,
       );
       state = state.copyWith(isLoading: false);
     } catch (e) {
@@ -132,4 +132,3 @@ class WorkLogNotifier extends StateNotifier<WorkLogState> {
     }
   }
 }
-
