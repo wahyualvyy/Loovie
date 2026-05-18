@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loovie_app/shared/providers/auth_provider.dart';
-import 'create_account_dialog.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -21,35 +20,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.initState();
     _emailController = TextEditingController();
     _passwordController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  void _showCreateAccountDialog(WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) => CreateAccountDialog(
-        onRegister: (name, email, password) async {
-          await ref.read(authStateProvider.notifier).register(
-                name: name,
-                email: email,
-                password: password,
-                passwordConfirmation: password,
-              );
-          if (mounted) {
-            Navigator.pop(context);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Akun berhasil dibuat!')),
-            );
-          }
-        },
-      ),
-    );
   }
 
   @override
@@ -80,10 +50,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 const Text(
                   'Kelola Keuangan & Aktivitas Harian',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey,
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
                 ),
                 const SizedBox(height: 60),
                 // Email Field
@@ -141,13 +108,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 32),
+                const SizedBox(height: 16),
                 // Login Button
                 ElevatedButton(
                   onPressed: authState.isLoading
                       ? null
                       : () async {
-                          await ref.read(authStateProvider.notifier).login(
+                          await ref
+                              .read(authStateProvider.notifier)
+                              .login(
                                 email: _emailController.text,
                                 password: _passwordController.text,
                               );
@@ -167,8 +136,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           height: 20,
                           width: 20,
                           child: CircularProgressIndicator(
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                             strokeWidth: 2,
                           ),
                         )
@@ -181,23 +151,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                         ),
                 ),
-                const SizedBox(height: 16),
-                // Create Account Button
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text("Belum punya akun? "),
-                    GestureDetector(
-                      onTap: () => _showCreateAccountDialog(ref),
-                      child: const Text(
-                        'Buat akun di sini',
-                        style: TextStyle(
-                          color: Color(0xFF6366F1),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 24),
+                // Info text
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Hubungi admin untuk membuat akun baru',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: Colors.blue),
+                  ),
                 ),
               ],
             ),

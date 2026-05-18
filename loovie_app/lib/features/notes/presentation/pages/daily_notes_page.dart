@@ -1,9 +1,12 @@
-import 'dart:ui'; // <--- Sudah diperbaiki (tanpa as ui)
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loovie_app/core/models/daily_note.dart';
 import 'package:loovie_app/shared/providers/auth_provider.dart';
-// import 'package:loovie_app/shared/providers/daily_note_provider.dart'; // Uncomment jika sudah menyesuaikan API
+import 'package:loovie_app/shared/providers/daily_note_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const Color _primary = Color(0xFF5C5EED);
@@ -20,7 +23,6 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
   String _selectedTab = 'Semua';
   final TextEditingController _searchController = TextEditingController();
 
-  // Menu items untuk sidebar (Persis dengan Dashboard & Transactions)
   static const _menuItems = [
     (Icons.home_outlined, Icons.home_rounded, 'Dashboard'),
     (Icons.wallet_outlined, Icons.wallet_rounded, 'Transaksi'),
@@ -36,15 +38,37 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
     super.dispose();
   }
 
+  List<Map<String, dynamic>> _convertItems(dynamic items) {
+    if (items == null) {
+      return <Map<String, dynamic>>[];
+    }
+
+    if (items is List) {
+      return items
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+
+    return <Map<String, dynamic>>[];
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
     final user = authState.user;
 
+    final notesAsyncValue = ref.watch(
+      dailyNotesProvider(
+        DailyNoteFilter(
+          fromDate: DateTime.now().subtract(const Duration(days: 30)),
+          toDate: DateTime.now(),
+        ),
+      ),
+    );
+
     return Scaffold(
       backgroundColor: _bgColor,
-
-      // ── Drawer (Sidebar) Persis seperti Transactions Page ───────────────────
       drawer: Drawer(
         width: MediaQuery.of(context).size.width * 0.80,
         backgroundColor: Colors.white,
@@ -70,14 +94,20 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
                         color: Colors.grey.shade100,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.close_rounded,
-                          size: 20, color: Colors.black54),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 20,
+                        color: Colors.black54,
+                      ),
                     ),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
                 child: Row(
                   children: [
                     Container(
@@ -86,7 +116,9 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                            color: _primary.withOpacity(0.2), width: 2),
+                          color: _primary.withOpacity(0.2),
+                          width: 2,
+                        ),
                         color: Colors.grey.shade200,
                       ),
                       child: user?.profilePhotoUrl != null
@@ -97,8 +129,11 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
                               ),
                             )
                           : ClipOval(
-                              child: Icon(Icons.person_rounded,
-                                  size: 36, color: Colors.grey.shade400),
+                              child: Icon(
+                                Icons.person_rounded,
+                                size: 36,
+                                color: Colors.grey.shade400,
+                              ),
                             ),
                     ),
                     const SizedBox(width: 14),
@@ -133,17 +168,22 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
               const SizedBox(height: 8),
               Expanded(
                 child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   itemCount: _menuItems.length,
                   itemBuilder: (ctx, i) {
                     final item = _menuItems[i];
-                    final isActive = i == 2; // Index 2 adalah Note
+                    final isActive = i == 2;
+
                     return _DrawerMenuItem(
                       icon: isActive ? item.$2 : item.$1,
                       label: item.$3,
                       isActive: isActive,
                       onTap: () {
                         Navigator.of(context).pop();
+
                         if (i == 0) {
                           context.pushReplacement('/dashboard');
                         } else if (i == 1) {
@@ -152,6 +192,8 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
                           context.pushReplacement('/work-logs');
                         } else if (i == 4) {
                           context.pushReplacement('/maps');
+                        } else if (i == 5) {
+                          context.pushReplacement('/settings');
                         }
                       },
                     );
@@ -163,7 +205,10 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
                 onTap: () async {
                   Navigator.of(context).pop();
                   await ref.read(authStateProvider.notifier).logout();
-                  if (context.mounted) context.go('/login');
+
+                  if (context.mounted) {
+                    context.go('/login');
+                  }
                 },
               ),
               const SizedBox(height: 8),
@@ -171,17 +216,16 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
           ),
         ),
       ),
-      // ────────────────────────────────────────────────────────────────────────
-
       appBar: AppBar(
         title: const Text('FinWallet'),
         elevation: 0,
         backgroundColor: _bgColor,
         centerTitle: true,
         titleTextStyle: const TextStyle(
-            color: _primary,
-            fontSize: 20,
-            fontWeight: FontWeight.bold),
+          color: _primary,
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
         leading: Builder(
           builder: (context) => IconButton(
             icon: const Icon(Icons.menu, color: _primary),
@@ -192,7 +236,10 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_none, color: Colors.black87),
+            icon: const Icon(
+              Icons.notifications_none,
+              color: Colors.black87,
+            ),
             onPressed: () {},
           ),
           Builder(
@@ -205,138 +252,515 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.grey.shade200,
-                  border: Border.all(color: _primary.withOpacity(0.3), width: 1.5),
+                  border: Border.all(
+                    color: _primary.withOpacity(0.3),
+                    width: 1.5,
+                  ),
                 ),
                 child: user?.profilePhotoUrl != null
                     ? ClipOval(
-                        child: Image.network(user!.profilePhotoUrl!, fit: BoxFit.cover))
+                        child: Image.network(
+                          user!.profilePhotoUrl!,
+                          fit: BoxFit.cover,
+                        ),
+                      )
                     : ClipOval(
-                        child: Icon(Icons.person_rounded, size: 20, color: Colors.grey.shade400)),
+                        child: Icon(
+                          Icons.person_rounded,
+                          size: 20,
+                          color: Colors.grey.shade400,
+                        ),
+                      ),
               ),
             ),
           ),
         ],
       ),
-      
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Catatan Kerja',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
+      body: notesAsyncValue.when(
+        data: (notes) => _buildNotesList(notes),
+        loading: () => const Center(
+          child: CircularProgressIndicator(),
+        ),
+        error: (error, stackTrace) => Center(
+          child: Text('Error: $error'),
+        ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: _primary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        onPressed: () => _showNoteForm(context, null),
+        child: const Icon(
+          Icons.add,
+          color: Colors.white,
+          size: 28,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotesList(List<DailyNote> notes) {
+    final filteredNotes = _filterNotes(notes);
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Catatan Kerja',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
                   ),
-                  const SizedBox(height: 16),
-                  
-                  // Search Bar
-                  TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Cari catatan anda...',
-                      hintStyle: TextStyle(color: Colors.grey.shade500),
-                      prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Cari catatan anda...',
+                    hintStyle: TextStyle(color: Colors.grey.shade500),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: Colors.grey,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildTab('Semua'),
+                      const SizedBox(width: 8),
+                      _buildTab('Penting'),
+                      const SizedBox(width: 8),
+                      _buildTab('Selesai'),
+                      const SizedBox(width: 8),
+                      _buildTab('Arsip'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: filteredNotes.isEmpty
+              ? SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 40),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.note_outlined,
+                            size: 48,
+                            color: Colors.grey.shade400,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Tidak ada catatan',
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  
-                  // Tabs
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                )
+              : SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final note = filteredNotes[index];
+                      return _buildNoteCardWithData(note);
+                    },
+                    childCount: filteredNotes.length,
+                  ),
+                ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.all(20),
+          sliver: SliverToBoxAdapter(
+            child: filteredNotes.isNotEmpty
+                ? const SizedBox(height: 80)
+                : const SizedBox.shrink(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<DailyNote> _filterNotes(List<DailyNote> notes) {
+    final keyword = _searchController.text.trim().toLowerCase();
+
+    var result = notes;
+
+    if (keyword.isNotEmpty) {
+      result = result.where((note) {
+        final title = note.title.toLowerCase();
+        final description = note.description.toLowerCase();
+
+        return title.contains(keyword) || description.contains(keyword);
+      }).toList();
+    }
+
+    // Untuk sementara tab selain Semua belum memfilter data,
+    // karena di model DailyNote yang dikirim belum terlihat field status.
+    if (_selectedTab == 'Semua') {
+      return result;
+    }
+
+    return result;
+  }
+
+  Widget _buildNoteCardWithData(DailyNote note) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8EAF6),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  'Normal',
+                  style: TextStyle(
+                    color: Color(0xFF3F51B5),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              PopupMenuButton<String>(
+                onSelected: (value) async {
+                  if (value == 'edit') {
+                    _showNoteForm(context, note);
+                  } else if (value == 'delete') {
+                    _deleteNote(note.id);
+                  } else if (value == 'share') {
+                    _shareNote(note);
+                  }
+                },
+                itemBuilder: (BuildContext context) => [
+                  const PopupMenuItem(
+                    value: 'edit',
                     child: Row(
                       children: [
-                        _buildTab('Semua'),
-                        const SizedBox(width: 8),
-                        _buildTab('Penting'),
-                        const SizedBox(width: 8),
-                        _buildTab('Selesai'),
-                        const SizedBox(width: 8),
-                        _buildTab('Arsip'),
+                        Icon(Icons.edit, size: 18),
+                        SizedBox(width: 8),
+                        Text('Edit'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete,
+                          size: 18,
+                          color: Color(0xFFE24B4A),
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Delete',
+                          style: TextStyle(
+                            color: Color(0xFFE24B4A),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'share',
+                    child: Row(
+                      children: [
+                        Icon(Icons.share, size: 18),
+                        SizedBox(width: 8),
+                        Text('Share'),
                       ],
                     ),
                   ),
                 ],
               ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            note.title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
             ),
           ),
-          
-          // List Data (Dummy Data berdasarkan gambar)
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                _buildNoteCard(
-                  type: 'Penting',
-                  title: 'Review Budget Q4',
-                  subtitle: 'Periksa alokasi dana untuk departemen pemasaran dan sesuaikan dengan target...',
-                  time: '24 Okt, 09:00',
-                  iconType: 'clock',
-                  avatars: ['JD', 'AS'],
-                ),
-                _buildNoteCard(
-                  type: 'Normal',
-                  title: 'Invoicing Client: PT. Digital',
-                  subtitle: 'Kirimkan tagihan termin kedua untuk proyek pengembangan aplikasi perbankan syariah.',
-                  time: 'Besok, 14:00',
-                  iconType: 'clock',
-                  isCheck: true,
-                ),
-                _buildNoteCard(
-                  type: 'Penting',
-                  title: 'Update Security Patch',
-                  subtitle: 'Implementasi enkripsi data baru untuk mematuhi regulasi privasi data terbaru dari...',
-                  time: '26 Okt, 10:00',
-                  iconType: 'calendar',
-                  avatars: ['IT'],
-                ),
-                _buildNoteCard(
-                  type: 'Selesai',
-                  title: 'Meeting Harian Tim',
-                  subtitle: 'Sinkronisasi tugas harian dan penyelesaian kendala teknis API.',
-                  time: 'Hari ini, 08:30',
-                  iconType: 'check_double',
-                  isStrikethrough: true,
-                ),
-                const SizedBox(height: 8),
-                _buildAddNewNoteButton(),
-                const SizedBox(height: 80), // Spacer for FAB
-              ]),
+          const SizedBox(height: 6),
+          Text(
+            note.description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.grey.shade600,
             ),
+          ),
+          const SizedBox(height: 12),
+          Divider(color: Colors.grey.shade200),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                Icons.calendar_today_outlined,
+                size: 14,
+                color: Colors.grey.shade500,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                note.noteDate != null
+                    ? '${note.noteDate!.day} ${_getMonthName(note.noteDate!.month)}, ${note.noteDate!.hour}:${note.noteDate!.minute.toString().padLeft(2, '0')}'
+                    : 'No date',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey.shade500,
+                ),
+              ),
+            ],
           ),
         ],
-      ),
-      
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: _primary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        onPressed: () {
-          // TODO: Fungsi Tambah Note
-        },
-        child: const Icon(Icons.add, color: Colors.white, size: 28),
       ),
     );
   }
 
+  void _showNoteForm(BuildContext context, DailyNote? note) {
+    final titleController = TextEditingController(text: note?.title ?? '');
+    final descriptionController = TextEditingController(
+      text: note?.description ?? '',
+    );
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(note == null ? 'Buat Catatan Baru' : 'Edit Catatan'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleController,
+                decoration: InputDecoration(
+                  labelText: 'Judul',
+                  hintText: 'Masukkan judul catatan',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: descriptionController,
+                decoration: InputDecoration(
+                  labelText: 'Deskripsi',
+                  hintText: 'Masukkan deskripsi catatan',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                maxLines: 5,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _primary,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final title = titleController.text.trim();
+              final description = descriptionController.text.trim();
+
+              if (title.isEmpty || description.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Semua field harus diisi'),
+                  ),
+                );
+                return;
+              }
+
+              try {
+                if (note == null) {
+                  await ref.read(dailyNoteStateProvider.notifier).createDailyNote(
+                        title: title,
+                        description: description,
+                        items: <Map<String, dynamic>>[],
+                        noteDate: DateTime.now(),
+                      );
+                } else {
+                  await ref.read(dailyNoteStateProvider.notifier).updateDailyNote(
+                        note.id,
+                        title: title,
+                        description: description,
+                        items: _convertItems(note.items),
+                      );
+                }
+
+                if (!mounted) return;
+
+                ref.invalidate(
+                  dailyNotesProvider(
+                    DailyNoteFilter(
+                      fromDate: DateTime.now().subtract(
+                        const Duration(days: 30),
+                      ),
+                      toDate: DateTime.now(),
+                    ),
+                  ),
+                );
+
+                Navigator.pop(dialogContext);
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      note == null
+                          ? 'Catatan berhasil dibuat'
+                          : 'Catatan berhasil diupdate',
+                    ),
+                  ),
+                );
+              } catch (e) {
+                if (!mounted) return;
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Gagal menyimpan catatan: $e'),
+                  ),
+                );
+              }
+            },
+            child: Text(note == null ? 'Buat' : 'Update'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _deleteNote(int id) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus Catatan'),
+        content: const Text('Apakah Anda yakin ingin menghapus catatan ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE24B4A),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              try {
+                await ref.read(dailyNoteStateProvider.notifier).deleteDailyNote(
+                      id,
+                    );
+
+                if (!mounted) return;
+
+                ref.invalidate(
+                  dailyNotesProvider(
+                    DailyNoteFilter(
+                      fromDate: DateTime.now().subtract(
+                        const Duration(days: 30),
+                      ),
+                      toDate: DateTime.now(),
+                    ),
+                  ),
+                );
+
+                Navigator.pop(dialogContext);
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Catatan berhasil dihapus'),
+                  ),
+                );
+              } catch (e) {
+                if (!mounted) return;
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Gagal menghapus catatan: $e'),
+                  ),
+                );
+              }
+            },
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _shareNote(DailyNote note) {
+    final text = '${note.title}\n\n${note.description}';
+    Share.share(text, subject: note.title);
+  }
+
   Widget _buildTab(String title) {
     final isActive = _selectedTab == title;
+
     return GestureDetector(
-      onTap: () => setState(() => _selectedTab = title),
+      onTap: () {
+        setState(() {
+          _selectedTab = title;
+        });
+      },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 8,
+        ),
         decoration: BoxDecoration(
           color: isActive ? _primary : const Color(0xFFEAEAF4),
           borderRadius: BorderRadius.circular(20),
@@ -353,166 +777,34 @@ class _DailyNotesPageState extends ConsumerState<DailyNotesPage> {
     );
   }
 
-  Widget _buildNoteCard({
-    required String type,
-    required String title,
-    required String subtitle,
-    required String time,
-    required String iconType,
-    bool isCheck = false,
-    bool isStrikethrough = false,
-    List<String> avatars = const [],
-  }) {
-    Color badgeColor;
-    Color badgeTextColor;
+  String _getMonthName(int month) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
 
-    if (type == 'Penting') {
-      badgeColor = const Color(0xFFFFEBEE);
-      badgeTextColor = const Color(0xFFD32F2F);
-    } else if (type == 'Selesai') {
-      badgeColor = const Color(0xFFE0F2F1);
-      badgeTextColor = const Color(0xFF00897B);
-    } else {
-      badgeColor = const Color(0xFFE8EAF6);
-      badgeTextColor = const Color(0xFF3F51B5);
+    if (month < 1 || month > 12) {
+      return '';
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  type,
-                  style: TextStyle(
-                    color: badgeTextColor,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const Icon(Icons.more_vert, color: Colors.grey, size: 20),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: isStrikethrough ? Colors.grey : Colors.black87,
-              decoration: isStrikethrough ? TextDecoration.lineThrough : null,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey.shade600,
-              fontStyle: isStrikethrough ? FontStyle.italic : FontStyle.normal,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Divider(color: Colors.grey.shade200),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    iconType == 'clock' ? Icons.access_time 
-                    : iconType == 'calendar' ? Icons.calendar_today_outlined 
-                    : Icons.done_all,
-                    size: 14,
-                    color: Colors.grey.shade500,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    time,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade500,
-                    ),
-                  ),
-                ],
-              ),
-              if (isCheck)
-                const Icon(Icons.check_circle_outline, color: Color(0xFF00897B), size: 22)
-              else if (avatars.isNotEmpty)
-                Row(
-                  children: List.generate(avatars.length, (index) {
-                    return Transform.translate(
-                      offset: Offset(index * -8.0, 0),
-                      child: CircleAvatar(
-                        radius: 12,
-                        backgroundColor: index == 0 ? _primary : const Color(0xFF00E676),
-                        child: Text(
-                          avatars[index],
-                          style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    );
-                  }),
-                )
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAddNewNoteButton() {
-    return CustomPaint(
-      painter: _DashedRectPainter(color: Colors.grey.shade400),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0F0FA),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.note_add_outlined, color: _primary),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Buat Catatan Baru',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: Colors.black87,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return months[month - 1];
   }
 }
 
-// ─── Custom Painter untuk Border Putus-putus (Dashed Border) ──────────────────
+// ─── Custom Painter untuk Border Putus-putus ─────────────────────────────────
 class _DashedRectPainter extends CustomPainter {
   final Color color;
+
   _DashedRectPainter({required this.color});
 
   @override
@@ -524,24 +816,28 @@ class _DashedRectPainter extends CustomPainter {
 
     const dashWidth = 6.0;
     const dashSpace = 4.0;
+
     final rrect = RRect.fromRectAndRadius(
       Rect.fromLTWH(0, 0, size.width, size.height),
       const Radius.circular(16),
     );
 
-    Path path = Path()..addRRect(rrect);
-    Path dashPath = Path();
+    final path = Path()..addRRect(rrect);
+    final dashPath = Path();
 
-    for (PathMetric measurePath in path.computeMetrics()) {
+    for (final measurePath in path.computeMetrics()) {
       double distance = 0.0;
+
       while (distance < measurePath.length) {
         dashPath.addPath(
           measurePath.extractPath(distance, distance + dashWidth),
           Offset.zero,
         );
+
         distance += dashWidth + dashSpace;
       }
     }
+
     canvas.drawPath(dashPath, paint);
   }
 
@@ -549,7 +845,7 @@ class _DashedRectPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-// ─── Drawer Menu Item & Logout (Dibutuhkan untuk Sidebar) ─────────────────────
+// ─── Drawer Menu Item ────────────────────────────────────────────────────────
 class _DrawerMenuItem extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -589,8 +885,10 @@ class _DrawerMenuItem extends StatelessWidget {
           ListTile(
             onTap: onTap,
             dense: true,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 2,
+            ),
             leading: Icon(
               icon,
               color: isActive ? _primary : Colors.black54,
@@ -611,17 +909,27 @@ class _DrawerMenuItem extends StatelessWidget {
   }
 }
 
+// ─── Drawer Logout ───────────────────────────────────────────────────────────
 class _DrawerLogout extends StatelessWidget {
   final VoidCallback onTap;
-  const _DrawerLogout({required this.onTap});
+
+  const _DrawerLogout({
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 4),
-      leading: const Icon(Icons.power_settings_new_rounded,
-          color: Color(0xFFE24B4A), size: 24),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 28,
+        vertical: 4,
+      ),
+      leading: const Icon(
+        Icons.power_settings_new_rounded,
+        color: Color(0xFFE24B4A),
+        size: 24,
+      ),
       title: const Text(
         'Logout',
         style: TextStyle(

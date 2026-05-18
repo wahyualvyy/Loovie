@@ -15,25 +15,6 @@ class AuthRepository {
     return User.fromJson(response['user'] ?? {});
   }
 
-  Future<User> register({
-    required String name,
-    required String email,
-    required String password,
-    required String passwordConfirmation,
-  }) async {
-    final response = await _apiClient.register(
-      name: name,
-      email: email,
-      password: password,
-      passwordConfirmation: passwordConfirmation,
-    );
-    final token = response['token'] as String?;
-    if (token != null) {
-      await _apiClient.saveToken(token);
-    }
-    return User.fromJson(response['user'] ?? {});
-  }
-
   Future<User> getCurrentUser() async {
     final response = await _apiClient.getCurrentUser();
     return User.fromJson(response['data'] ?? response);
@@ -43,4 +24,3 @@ class AuthRepository {
     await _apiClient.logout();
   }
 }
-

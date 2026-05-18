@@ -13,8 +13,9 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(apiClient);
 });
 
-final authStateProvider =
-    StateNotifierProvider<AuthStateNotifier, AuthState>((ref) {
+final authStateProvider = StateNotifierProvider<AuthStateNotifier, AuthState>((
+  ref,
+) {
   final authRepository = ref.watch(authRepositoryProvider);
   return AuthStateNotifier(authRepository);
 });
@@ -55,8 +56,10 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   Future<void> login({required String email, required String password}) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final user =
-          await _authRepository.login(email: email, password: password);
+      final user = await _authRepository.login(
+        email: email,
+        password: password,
+      );
       state = state.copyWith(
         user: user,
         isLoading: false,
@@ -71,46 +74,12 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> register({
-    required String name,
-    required String email,
-    required String password,
-    required String passwordConfirmation,
-  }) async {
-    state = state.copyWith(isLoading: true, error: null);
-    try {
-      final user = await _authRepository.register(
-        name: name,
-        email: email,
-        password: password,
-        passwordConfirmation: passwordConfirmation,
-      );
-      state = state.copyWith(
-        user: user,
-        isLoading: false,
-        isAuthenticated: true,
-      );
-    } on DioException catch (e) {
-      final message =
-          e.response?.data?['message'] ?? 'Terjadi kesalahan, coba lagi';
-      state = state.copyWith(isLoading: false, error: message);
-    } catch (e) {
-      state = state.copyWith(isLoading: false, error: e.toString());
-    }
-  }
-
   Future<void> checkAuthStatus() async {
     try {
       final user = await _authRepository.getCurrentUser();
-      state = state.copyWith(
-        user: user,
-        isAuthenticated: true,
-      );
+      state = state.copyWith(user: user, isAuthenticated: true);
     } catch (e) {
-      state = state.copyWith(
-        isAuthenticated: false,
-        user: null,
-      );
+      state = state.copyWith(isAuthenticated: false, user: null);
     }
   }
 
